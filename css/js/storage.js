@@ -1,10 +1,10 @@
 /**
  * Capa de Persistencia (StorageService)
- * Encapsula el acceso a datos para mantener desacoplada la interfaz y la lógica.
- * Simula respuestas tipo API REST (200 OK, 400 Bad Request, 500 Internal Error).
+ * Simula respuestas tipo API REST (200 OK, 400 Bad Request, 500 Internal Error)
  */
 const StorageService = (() => {
-  const STORAGE_KEY = "budget_app_transactions_v1";
+  const STORAGE_KEY = "bloom_finance_transactions_v1";
+  const GOAL_KEY = "bloom_finance_goal_v1";
 
   function getAll() {
     try {
@@ -12,14 +12,14 @@ const StorageService = (() => {
       const data = raw ? JSON.parse(raw) : [];
       return { status: 200, data };
     } catch (error) {
-      return { status: 500, message: "Error al leer el almacenamiento local." };
+      return { status: 500, message: "Error al leer los datos." };
     }
   }
 
   function save(transaction) {
     try {
       if (!transaction || !transaction.description || transaction.amount <= 0) {
-        return { status: 400, message: "Datos inválidos para guardar." };
+        return { status: 400, message: "Por favor revisa los datos ingresados." };
       }
       const current = getAll().data || [];
       current.unshift(transaction);
@@ -41,9 +41,21 @@ const StorageService = (() => {
     }
   }
 
+  function getGoal() {
+    const raw = localStorage.getItem(GOAL_KEY);
+    return raw ? parseFloat(raw) : 200000;
+  }
+
+  function saveGoal(value) {
+    localStorage.setItem(GOAL_KEY, value.toString());
+    return { status: 200, data: value };
+  }
+
   return {
     getAll,
     save,
-    remove
+    remove,
+    getGoal,
+    saveGoal
   };
 })();
