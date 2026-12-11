@@ -1,183 +1,226 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bloom • Finanzas & Presupuesto Personal</title>
-  <link rel="stylesheet" href="css/styles.css" />
-</head>
-<body>
-  <header class="header">
-    <div class="header-container container">
-      <div class="header-info">
-        <span class="badge-header">✨ Mi Agenda Financiera</span>
-        <h1>Bloom</h1>
-        <p>Control de gastos, metas y presupuesto diario 💕</p>
-      </div>
-      <div class="header-quote">
-        <p id="motivational-quote">"Pequeños hábitos, grandes metas ✨"</p>
-      </div>
-    </div>
-  </header>
+document.addEventListener('DOMContentLoaded', () => {
+  const form = document.getElementById('transaction-form');
+  const typeInput = document.getElementById('type');
+  const descInput = document.getElementById('description');
+  const catInput = document.getElementById('category');
+  const amountInput = document.getElementById('amount');
+  const feedbackEl = document.getElementById('form-feedback');
 
-  <main class="container">
-    <!-- Tarjetas de Resumen -->
-    <section class="summary-grid" aria-label="Resumen financiero">
-      <article class="card balance-card">
-        <div class="card-header-icon">
-          <span>🌸</span>
-          <h2>Saldo Disponible</h2>
-        </div>
-        <p id="total-balance" class="amount">$0</p>
-        <span class="card-sub">Dinero actual para el mes</span>
-      </article>
+  const balanceEl = document.getElementById('total-balance');
+  const incomeEl = document.getElementById('total-income');
+  const expenseEl = document.getElementById('total-expense');
 
-      <article class="card income-card">
-        <div class="card-header-icon">
-          <span>💖</span>
-          <h2>Total Ingresos</h2>
-        </div>
-        <p id="total-income" class="amount positive">$0</p>
-        <span class="card-sub">Sueldo, extras y ahorros</span>
-      </article>
+  const goalInput = document.getElementById('goal-amount');
+  const saveGoalBtn = document.getElementById('save-goal-btn');
+  const savedCurrentEl = document.getElementById('saved-current');
+  const savedTargetEl = document.getElementById('saved-target');
+  const goalBarFill = document.getElementById('goal-bar-fill');
+  const goalStatusEl = document.getElementById('goal-status-text');
 
-      <article class="card expense-card">
-        <div class="card-header-icon">
-          <span>💸</span>
-          <h2>Total Gastos</h2>
-        </div>
-        <p id="total-expense" class="amount negative">$0</p>
-        <span class="card-sub">Compras, salidas y fijos</span>
-      </article>
-    </section>
+  const categoryBarsEl = document.getElementById('category-bars');
+  const filterSelect = document.getElementById('filter-type');
+  const listEl = document.getElementById('transaction-list');
 
-    <div class="main-grid">
-      <!-- Columna Izquierda: Formulario & Meta de Ahorro -->
-      <div class="left-column">
-        <!-- Formulario -->
-        <section class="card form-section">
-          <div class="section-title-wrap">
-            <span class="icon-tag">📝</span>
-            <h2>Registrar Movimiento</h2>
-          </div>
-          <form id="transaction-form" novalidate>
-            <div class="form-group">
-              <label for="type">Tipo de movimiento</label>
-              <select id="type" name="type" required>
-                <option value="expense">💸 Gasto (Salida)</option>
-                <option value="income">💖 Ingreso (Entrada)</option>
-              </select>
+  const formatMoney = (value) => {
+    const num = Number(value) || 0;
+    return new Intl.NumberFormat('es-CO', {
+      style: 'currency',
+      currency: 'COP',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0
+    }).format(num);
+  };
+
+  const showFeedback = (msg, isError = false) => {
+    if (!feedbackEl) return;
+    feedbackEl.textContent = msg;
+    feedbackEl.style.color = isError ? '#c92a2a' : '#862e9c';
+  };
+
+  const renderSummary = (transactions) => {
+    let incomeTotal = 0;
+    let expenseTotal = 0;
+
+    transactions.forEach((tx) => {
+      const amt = Number(tx.amount) || 0;
+      if (tx.type === 'income') {
+        incomeTotal += amt;
+      } else {
+        expenseTotal += amt;
+      }
+    });
+
+    const balance = incomeTotal - expenseTotal;
+
+    if (balanceEl) balanceEl.textContent = formatMoney(balance);
+    if (incomeEl) incomeEl.textContent = formatMoney(incomeTotal);
+    if (expenseEl) expenseEl.textContent = formatMoney(expenseTotal);
+
+    return { balance, incomeTotal, expenseTotal };
+  };
+
+  const renderGoal = (goal, balance) => {
+    const target = Number(goal) || 0;
+    const saved = Math.max(0, Number(balance) || 0);
+    const pct = target > 0 ? Math.min(100, Math.round((saved / target) * 100)) : 0;
+
+    if (goalInput && document.activeElement !== goalInput) {
+      goalInput.value = target;
+    }
+    if (savedCurrentEl) savedCurrentEl.textContent = formatMoney(saved);
+    if (savedTargetEl) savedTargetEl.textContent = formatMoney(target);
+    if (goalBarFill) goalBarFill.style.width = `${pct}%`;
+
+    if (goalStatusEl) {
+      if (target <= 0) {
+        goalStatusEl.textContent = 'Define una meta para empezar ✨';
+      } else if (pct >= 100) {
+        goalStatusEl.textContent = '¡Meta alcanzada! Qué orgullo 💖';
+      } else {
+        goalStatusEl.textContent = `Llevas el ${pct}% de tu meta ✨`;
+      }
+    }
+  };
+
+  const renderCategories = (transactions) => {
+    if (!categoryBarsEl) return;
+
+    const expenses = transactions.filter((tx) => tx.type === 'expense');
+    if (expenses.length === 0) {
+      categoryBarsEl.innerHTML = '<p class="empty-msg">Aún no hay gastos registrados.</p>';
+      return;
+    }
+
+    const totalsByCategory = {};
+    let totalExpenses = 0;
+
+    expenses.forEach((tx) => {
+      const amt = Number(tx.amount) || 0;
+      const cat = tx.category || 'Otros';
+      totalsByCategory[cat] = (totalsByCategory[cat] || 0) + amt;
+      totalExpenses += amt;
+    });
+
+    const sortedCategories = Object.entries(totalsByCategory).sort((a, b) => b[1] - a[1]);
+
+    categoryBarsEl.innerHTML = sortedCategories
+      .map(([cat, amt]) => {
+        const pct = totalExpenses > 0 ? Math.round((amt / totalExpenses) * 100) : 0;
+        return `
+          <div class="category-row" style="margin-bottom: 12px;">
+            <div style="display:flex; justify-content:space-between; font-size:0.9rem; margin-bottom:4px;">
+              <span><strong>${cat}</strong> (${pct}%)</span>
+              <span>${formatMoney(amt)}</span>
             </div>
-
-            <div class="form-group">
-              <label for="description">¿En qué fue?</label>
-              <input
-                type="text"
-                id="description"
-                name="description"
-                placeholder="Ej. Café con amigas, Skin care, Uber..."
-                maxlength="60"
-                required
-              />
-            </div>
-
-            <div class="form-group">
-              <label for="category">Categoría</label>
-              <select id="category" name="category" required>
-                <option value="Café & Comida">☕ Café & Comida</option>
-                <option value="Moda & Belleza">🛍️ Moda, Skin Care & Belleza</option>
-                <option value="Entretenimiento">🍿 Salidas & Diversión</option>
-                <option value="Transporte">🚗 Transporte / Uber</option>
-                <option value="Estudio & Trabajo">📚 Estudio / Cursos</option>
-                <option value="Suscripciones">🎵 Suscripciones & Gym</option>
-                <option value="Sueldo & Extras">💸 Sueldo / Transferencia</option>
-                <option value="Otros">✨ Otros</option>
-              </select>
-            </div>
-
-            <div class="form-group">
-              <label for="amount">Monto ($)</label>
-              <input
-                type="number"
-                id="amount"
-                name="amount"
-                placeholder="Ej. 25000"
-                min="1"
-                step="any"
-                required
-              />
-            </div>
-
-            <p id="form-feedback" class="feedback" role="alert"></p>
-
-            <button type="submit" class="btn-primary">Añadir Registro ✨</button>
-          </form>
-        </section>
-
-        <!-- Meta de Ahorro Interactiva -->
-        <section class="card goal-section">
-          <div class="section-title-wrap">
-            <span class="icon-tag">🎯</span>
-            <h2>Meta de Ahorro del Mes</h2>
-          </div>
-          <div class="goal-input-wrap">
-            <label for="goal-amount">Definir Meta ($):</label>
-            <div class="goal-controls">
-              <input type="number" id="goal-amount" value="200000" min="0" step="5000" />
-              <button id="save-goal-btn" class="btn-secondary">Fijar</button>
+            <div class="progress-track" style="height:8px;">
+              <div class="progress-fill" style="width:${pct}%"></div>
             </div>
           </div>
-          <div class="goal-progress-box">
-            <div class="goal-info-row">
-              <span>Ahorrado: <strong id="saved-current">$0</strong></span>
-              <span>Meta: <strong id="saved-target">$200.000</strong></span>
+        `;
+      })
+      .join('');
+  };
+
+  const renderTransactions = (transactions) => {
+    if (!listEl) return;
+
+    const filterVal = filterSelect ? filterSelect.value : 'all';
+    const filtered = transactions.filter((tx) => {
+      if (filterVal === 'all') return true;
+      return tx.type === filterVal;
+    });
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = '<li class="empty-msg">No hay movimientos registrados hoy ✨</li>';
+      return;
+    }
+
+    listEl.innerHTML = filtered
+      .map((tx) => {
+        const isIncome = tx.type === 'income';
+        const sign = isIncome ? '+' : '-';
+        const badgeLabel = isIncome ? 'Ingreso' : 'Gasto';
+        return `
+          <li class="transaction-item" data-id="${tx.id}" style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid rgba(0,0,0,0.06);">
+            <div>
+              <div><strong>${tx.description}</strong></div>
+              <small>${badgeLabel} • ${tx.category} • ${tx.date || ''}</small>
             </div>
-            <div class="progress-track">
-              <div id="goal-bar-fill" class="progress-fill" style="width: 0%"></div>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <strong>${sign}${formatMoney(tx.amount)}</strong>
+              <button type="button" class="btn-delete" data-delete-id="${tx.id}" aria-label="Eliminar movimiento" style="cursor:pointer;">✕</button>
             </div>
-            <p id="goal-status-text" class="goal-status">¡Tú puedes lograrlo! ✨</p>
-          </div>
-        </section>
-      </div>
+          </li>
+        `;
+      })
+      .join('');
+  };
 
-      <!-- Columna Derecha: Categorías & Historial -->
-      <section class="details-section">
-        <div class="card category-summary">
-          <div class="section-title-wrap">
-            <span class="icon-tag">📊</span>
-            <h2>¿En qué se va el dinero?</h2>
-          </div>
-          <div id="category-bars" class="category-bars">
-            <p class="empty-msg">Aún no hay gastos registrados.</p>
-          </div>
-        </div>
+  const renderAll = () => {
+    const data = Storage.loadData();
+    const { balance } = renderSummary(data.transactions);
+    renderGoal(data.goal, balance);
+    renderCategories(data.transactions);
+    renderTransactions(data.transactions);
+  };
 
-        <div class="card history-section">
-          <div class="history-header">
-            <div class="section-title-wrap">
-              <span class="icon-tag">💌</span>
-              <h2>Historial de Movimientos</h2>
-            </div>
-            <select id="filter-type" aria-label="Filtrar movimientos">
-              <option value="all">Ver Todos</option>
-              <option value="income">Solo Ingresos</option>
-              <option value="expense">Solo Gastos</option>
-            </select>
-          </div>
+  if (form) {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
 
-          <ul id="transaction-list" class="transaction-list">
-            <li class="empty-msg">No hay movimientos registrados hoy ✨</li>
-          </ul>
-        </div>
-      </section>
-    </div>
-  </main>
+      const type = typeInput ? typeInput.value : 'expense';
+      const description = descInput ? descInput.value.trim() : '';
+      const category = catInput ? catInput.value : 'Otros';
+      const amount = amountInput ? parseFloat(amountInput.value) : NaN;
 
-  <footer class="footer">
-    <p>Bloom • Hecho con amor & orden 🌸 © 2026</p>
-  </footer>
+      if (!description) {
+        showFeedback('Escribe en qué fue el movimiento ✨', true);
+        descInput?.focus();
+        return;
+      }
 
-  <script src="js/storage.js"></script>
-  <script src="js/app.js"></script>
-</body>
-</html>
+      if (isNaN(amount) || amount <= 0) {
+        showFeedback('Ingresa un monto mayor a 0 ✨', true);
+        amountInput?.focus();
+        return;
+      }
+
+      Storage.addTransaction({ type, description, category, amount });
+      form.reset();
+      if (typeInput) typeInput.value = type;
+      showFeedback('¡Movimiento guardado! 💕', false);
+      renderAll();
+    });
+  }
+
+  if (saveGoalBtn && goalInput) {
+    saveGoalBtn.addEventListener('click', () => {
+      const val = parseFloat(goalInput.value);
+      if (isNaN(val) || val < 0) {
+        showFeedback('Ingresa una meta válida ✨', true);
+        return;
+      }
+      Storage.saveGoal(val);
+      showFeedback('¡Meta actualizada! 🎯', false);
+      renderAll();
+    });
+  }
+
+  if (filterSelect) {
+    filterSelect.addEventListener('change', () => {
+      renderAll();
+    });
+  }
+
+  if (listEl) {
+    listEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-delete-id]');
+      if (!btn) return;
+      const id = btn.getAttribute('data-delete-id');
+      Storage.deleteTransaction(id);
+      renderAll();
+    });
+  }
+
+  renderAll();
+});
