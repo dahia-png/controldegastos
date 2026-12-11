@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Control de Gastos y Presupuesto</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="container">
+      <h1>Control de Gastos Personal</h1>
+      <p>Gestiona tus ingresos, egresos y presupuesto en tiempo real</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Resumen Financiero -->
+    <section class="summary-grid" aria-label="Resumen financiero">
+      <article class="card balance-card">
+        <h2>Saldo Disponible</h2>
+        <p id="total-balance" class="amount">$0</p>
+      </article>
+      <article class="card income-card">
+        <h2>Total Ingresos</h2>
+        <p id="total-income" class="amount positive">$0</p>
+      </article>
+      <article class="card expense-card">
+        <h2>Total Egresos</h2>
+        <p id="total-expense" class="amount negative">$0</p>
+      </article>
+    </section>
+
+    <div class="main-grid">
+      <!-- Formulario de Registro -->
+      <section class="card form-section">
+        <h2>Nuevo Movimiento</h2>
+        <form id="transaction-form" novalidate>
+          <div class="form-group">
+            <label for="type">Tipo de movimiento</label>
+            <select id="type" name="type" required>
+              <option value="expense">Egreso (Gasto)</option>
+              <option value="income">Ingreso</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="description">Descripción</label>
+            <input
+              type="text"
+              id="description"
+              name="description"
+              placeholder="Ej. Almuerzo, Pago quincena..."
+              maxlength="60"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="category">Categoría</label>
+            <select id="category" name="category" required>
+              <option value="Alimentación">Alimentación</option>
+              <option value="Transporte">Transporte</option>
+              <option value="Servicios">Servicios y Hogar</option>
+              <option value="Estudios">Estudios</option>
+              <option value="Ocio">Ocio</option>
+              <option value="Salario">Salario / Ingreso Extra</option>
+              <option value="Otros">Otros</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="amount">Monto ($)</label>
+            <input
+              type="number"
+              id="amount"
+              name="amount"
+              placeholder="Ej. 25000"
+              min="1"
+              step="any"
+              required
+            />
+          </div>
+
+          <p id="form-feedback" class="feedback" role="alert"></p>
+
+          <button type="submit" class="btn-primary">Registrar Movimiento</button>
+        </form>
+      </section>
+
+      <!-- Distribución por Categorías + Historial -->
+      <section class="details-section">
+        <div class="card category-summary">
+          <h2>Distribución de Egresos</h2>
+          <div id="category-bars" class="category-bars">
+            <p class="empty-msg">Aún no hay egresos registrados.</p>
+          </div>
+        </div>
+
+        <div class="card history-section">
+          <div class="history-header">
+            <h2>Historial de Movimientos</h2>
+            <select id="filter-type" aria-label="Filtrar movimientos">
+              <option value="all">Todos</option>
+              <option value="income">Solo Ingresos</option>
+              <option value="expense">Solo Egresos</option>
+            </select>
+          </div>
+
+          <ul id="transaction-list" class="transaction-list">
+            <li class="empty-msg">No hay movimientos para mostrar.</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="js/storage.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
